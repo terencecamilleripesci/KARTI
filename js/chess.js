@@ -1545,6 +1545,12 @@ function commit(m, quiet){
   const text = san(st, m);
   const who = shortName(st.black);
   if (!quiet) sfxMove(st, m);
+  /* the machine talks back — js/banter.js. Only against a machine. */
+  if (!quiet && G.mode === 'ai' && window.KARTI_BANTER){
+    const mine = (st.black ? 'b' : 'w') === G.human;
+    if (!mine) KARTI_BANTER.moved('chess');
+    if (m.cap) KARTI_BANTER.hit(mine, 'chess');
+  }
   G.hist.push({ st: clone(st), last: G.last, lastSan: G.lastSan,
                 lastWho: G.lastWho, keys: Object.assign({}, G.keys) });
   G.st = applied(st, m);

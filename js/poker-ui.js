@@ -1876,6 +1876,7 @@ function step(){
     }
     if (!mv) return;
     mv.seat = t;
+    window.KARTI_BANTER && KARTI_BANTER.moved('poker');   /* the bot talks */
     doMove(t, mv, 'ai');
     render();
   }, FAST ? 1 : (520 + ((Date.now() % 5) * 90)));

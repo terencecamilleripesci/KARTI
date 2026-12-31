@@ -1748,6 +1748,7 @@ function step(){
     }
     if (!mv) return;
     mv.seat = t;
+    window.KARTI_BANTER && KARTI_BANTER.moved('rummy');   /* the bot talks */
     const r = doMove(t, mv, 'ai');
     if (r.ok && M.net && M.net.onMove){ try { M.net.onMove(clone(mv), r.index, t); } catch(e){} }
     render();

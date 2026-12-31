@@ -1007,6 +1007,7 @@ function step() {
     try { mv = E.think(M.st, t, M.st.seats[t].lvl || 2); } catch (e) { mv = null; }
     if (!mv || !E.check(M.st, mv, t)) mv = E.legal(M.st, t)[0];
     if (!mv) return;
+    window.KARTI_BANTER && KARTI_BANTER.moved('gin');   /* the bot talks */
     doMove(t, mv, 'ai');
     render();
   }, FAST ? 1 : (laying ? 420 : 650) + Math.floor(Math.random() * (laying ? 200 : 500)));

@@ -838,7 +838,7 @@ function openBoard(onBack){
   let ai = -1;
   for (let i = 0; i < seatCount(); i++) if (ownerOf(i) === 'ai'){ ai = i; break; }
   M.ctx.badge.textContent = ai >= 0 ? levelName(seatLvl(ai))
-    : M.net ? T('Online', 'Onlajn')
+    : (M.net && !M.net.story) ? T('Online', 'Onlajn')
     : T('Pass & play', 'Għaddi u lgħab');
 
   buildBoard();
@@ -1969,6 +1969,7 @@ function maybeThink(){
     if (s2 < 0 || ownerOf(s2) !== 'ai'){ render(); return; }
     const mv = E.aiMove(st2, s2, seatLvl(s2));
     if (!mv){ render(); return; }
+    window.KARTI_BANTER && KARTI_BANTER.moved('hajja');   /* the bot talks */
     const r = commit(s2, mv, 'local');
     if (!r.ok){
       /* never spin here for ever: six refusals and the machine stands down */

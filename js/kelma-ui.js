@@ -616,7 +616,7 @@ function openBoard(onBack){
      Story level is. It used to read "Online" there — true of the plumbing,
      meaningless to the player. */
   M.ctx.badge.textContent = (M.meta || []).some(m => m && m.own === 'ai') ? levelName(M.lvl)
-    : M.net ? T('Online','Onlajn')
+    : (M.net && !M.net.story) ? T('Online', 'Onlajn')
     : M.mode === 'pnp' ? T('Pass & play','Għaddi u lgħab') : levelName(M.lvl);
   const b = M.ctx.board;
   /* Kelma never puts anything in the frame's two capture rails, and 36px of

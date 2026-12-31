@@ -898,3 +898,30 @@ every launch test had passed. Two real faults, both invisible to a DOM assert:
 A test of a story game must assert WHICH screen is on after the game ENDS.
 Also: `fit()` in party.js sized eight squares inside width minus the border, so
 the home row of chess and dama was cut by 4-6px.
+
+## 31 December 2026 — bots that talk, LUDU for two on the real cross, Story Mode off Home (build 445)
+
+**js/banter.js** gives every bot a face and a mouth. Six tempers, English and
+Maltese, one bubble on the title bar. Silent online, off switch in Settings.
+Traps found while testing it:
+- A bot's move is labelled `'local'` in LUDU, aqleb, erbgha, kaxxi, hajja, tapp,
+  konkwista and minhu, exactly like a thumb. `src === 'ai'` alone leaves them
+  mute. They call `KARTI_BANTER.moved(id)` from the bot's own turn instead.
+- `hooks.onMove` in skarta, poker, rummy and friends only fires with a ROOM
+  attached, so from the shelf it never fires at all. Same cure.
+- "thanks!" / "you hurt me" come only from `hit(byMe)` in chess, dama and LUDU.
+  Never infer who captured whom.
+- Proven speaking from the shelf: LUDU, aqleb, erbgha, hajja, chess, dama,
+  skarta, sette. Wired but NOT yet seen speaking: gin, poker, rummy, cards2131,
+  sqaq, kaxxi, tapp, konkwista, minhu.
+
+**LUDU, two seats**: the 54-square ring is drawn on the classic cross by taking
+two opposite inside corners as well (`RING_PATH_2`). Drawing only: rules, saves
+and the wire are untouched. Tokens 9px -> 19px. The start arrow on the cross
+pointed backwards off the board; it now follows the real next square. Three and
+six seats still use the star and still look small.
+
+**Story Mode** is off Home by the owner's decision; the story of KARTI is now the
+creature game (js/saltwake.js, still owner-only). js/story.js and all progress
+stay. The "Village Champion" border is won by 50 wins in any games, and anyone
+who finished the old road keeps it. Solo games no longer wear an "Online" badge.

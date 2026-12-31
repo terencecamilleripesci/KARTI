@@ -361,7 +361,7 @@ function openBoard(onBack){
      read "Online", which is true of the plumbing and meaningless to the
      player, and plainly wrong on a Story level. */
   M.ctx.badge.textContent = ai >= 0 ? levelName(seatLvl(ai))
-    : M.net ? T('Online', 'Onlajn')
+    : (M.net && !M.net.story) ? T('Online', 'Onlajn')
     : T('Pass & play', 'Għaddi u lgħab');
   buildBoard();
   M.ctx.btn('aq-rules').onclick = () => setRules(!rulesOpen);
@@ -871,6 +871,7 @@ function maybeThink(){
     const st2 = M.st;
     if (E.over(st2) || ownerOf(E.turn(st2)) !== 'ai'){ drawStatic(); return; }
     const s2 = E.turn(st2);
+    window.KARTI_BANTER && KARTI_BANTER.moved('aqleb');   /* the bot talks */
     const mv = E.think(st2, s2, seatLvl(s2));
     if (!mv){ drawStatic(); return; }     /* no move: engine already skipped */
     commitPlace(s2, mv.r, mv.c, 'local');

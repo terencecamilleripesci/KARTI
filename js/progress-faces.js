@@ -725,7 +725,7 @@ var BORDERS = [
   { id:'streak',   name:'Ten In A Row',     lvl:0,  earn:'streak',
     blurb:'Ten wins on the trot in one game. No excuses accepted.' },
   { id:'story',    name:'Village Champion', lvl:0,  earn:'story',
-    blurb:'All eight bosses. The village is yours, apparently.' },
+    blurb:'The village is yours, apparently.' },
   { id:'gold',     name:'Kampjun Gold',     lvl:25, anim:true,
     blurb:'It moves. Everyone in the lobby will see that it moves.' },
   /* ONE OF ONE. Not the top of the ladder — off the ladder entirely.

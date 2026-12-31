@@ -1891,6 +1891,7 @@ function step(){
     if (!mv || !E().check(M.st, mv, t)) mv = (E().legal(M.st, t) || [])[0];
     if (!mv) return;
     mv.seat = t;
+    window.KARTI_BANTER && KARTI_BANTER.moved('cards2131');   /* the bot talks */
     doMove(t, mv, 'ai');
     render();
   }, FAST ? 1 : (520 + ((Date.now() % 5) * 90)));

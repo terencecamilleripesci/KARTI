@@ -566,7 +566,7 @@ function openBoard(onBack){
     ]
   });
   if (M.ctx.stopFit) M.ctx.stopFit();
-  M.ctx.badge.textContent = M.net ? T('Online', 'Onlajn') : levelName(pickLvl());
+  M.ctx.badge.textContent = (M.net && !M.net.story) ? T('Online', 'Onlajn') : levelName(pickLvl());
   buildBoard();
   M.ctx.btn('mh-rules').onclick = () => openSheet('rules');
   const nb = M.ctx.btn('mh-new');
@@ -1033,6 +1033,7 @@ function maybeThink(){
     const st2 = M.st;
     if (E.over(st2) || ownerOf(E.turn(st2)) !== 'ai'){ render(); return; }
     const s2 = E.turn(st2);
+    window.KARTI_BANTER && KARTI_BANTER.moved('minhu');   /* the bot talks */
     const mv = E.think(st2, s2, st2.seats[s2].lvl);
     if (!mv){ render(); return; }
     if (mv.t === 'ask'){

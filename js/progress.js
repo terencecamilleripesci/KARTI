@@ -2020,6 +2020,14 @@ function bestStreakAnywhere(){
   } catch (e){}
   return best;
 }
+function winsAnywhere(){
+  var n = 0;
+  try {
+    var all = window.KARTI_STATS && KARTI_STATS.all ? KARTI_STATS.all() : {};
+    for (var k in all) n += (all[k] && all[k].won) | 0;
+  } catch (e){}
+  return n;
+}
 function storyDone(){
   try {
     var S = window.KARTI_STORY;
@@ -2156,12 +2164,14 @@ function applyBetaGrant(){
   } catch (e){}
 }
 var EARN_TEST = { streak: function(){ return bestStreakAnywhere() >= 10; },
-                  story:  storyDone,
+                  /* Story Mode is off Home since build 445: whoever finished it
+                     keeps this, and everybody else can still win it */
+                  story:  function(){ return storyDone() || winsAnywhere() >= 50; },
                   admin:  isAdmin,
                   betagold:   function(){ return betaOwns('betagold'); },
                   betasilver: function(){ return betaOwns('betasilver'); } };
 var EARN_HOW  = { streak: 'Win ten in a row in any one game',
-                  story:  'Clear every boss in Story Mode',
+                  story:  'Win 50 games, any games you like',
                   admin:  'Not available. There is one, and it is spoken for.',
                   betagold:   'A thank-you for a beta tester.',
                   betasilver: 'A thank-you for a beta tester.' };

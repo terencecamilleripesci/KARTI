@@ -1107,6 +1107,12 @@ function openTable(S, o) {
      The engine has no idea what a speaker is, so the translation lives here:
      'over' is win-or-lose from THIS seat, which is the one thing the rules
      cannot know. Guarded on every side — no sound layer, no problem. */
+  /* the bots talk (js/banter.js) — once per page, straight off the engine,
+     because hooks.onMove below only speaks when a room is attached */
+  if (!start.talks && E.onMove){
+    start.talks = true;
+    E.onMove((rec, info) => { if (info && info.src === 'ai' && window.KARTI_BANTER) KARTI_BANTER.moved('skarta'); });
+  }
   E.onEvent((type, info) => {
     const SFX = window.KARTI_SFX;
     if (!SFX || typeof SFX.skarta !== 'function' || !G || G.dead) return;

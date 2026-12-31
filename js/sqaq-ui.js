@@ -615,6 +615,7 @@ function maybeThink(){
   M.timer = setTimeout(() => {
     if (!M || M.dead || E.over(M.st) || E.turn(M.st) !== seat) return;
     const mv = E.aiMove(M.st, seat, seatLvl(seat));
+    window.KARTI_BANTER && KARTI_BANTER.moved('sqaq');   /* the bot talks */
     if (mv) doMove(seat, mv, 'ai');
     afterMove();
   }, reduced() ? 120 : 520);
@@ -641,7 +642,7 @@ function openBoard(onBack){
   {
     const ai = (M.meta || []).findIndex(m => m && m.own === 'ai');
     M.ctx.badge.textContent = ai >= 0 ? levelName(seatLvl(ai))
-      : M.net ? T('Online', 'Onlajn')
+      : (M.net && !M.net.story) ? T('Online', 'Onlajn')
       : T('Pass & play', 'Għaddi u lgħab');
   }
   /* the frame's pt-board is an 8x8 chess grid with overflow:hidden —

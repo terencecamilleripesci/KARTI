@@ -671,6 +671,12 @@ function advance(to){
    announces itself as a four-jump sweep before you have finished counting. */
 const SFX = () => window.KARTI_SFX || null;
 function sfxPlay(st, m, heard){
+  /* the machine talks back — js/banter.js. Only against a machine. */
+  if (G && G.mode === 'ai' && window.KARTI_BANTER){
+    const mine = (st.black ? 'b' : 'w') === G.human;
+    if (!mine) KARTI_BANTER.moved('dama');
+    if (m.caps && m.caps.length) KARTI_BANTER.hit(mine, 'dama');
+  }
   const S = SFX(); if (!S) return;
   const hops = (m.caps && m.caps.length) || 0;
   heard = Math.max(0, Math.min(hops, heard | 0));   /* hops already clacked */

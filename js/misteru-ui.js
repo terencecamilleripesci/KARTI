@@ -929,7 +929,7 @@ function openBoard(onBack){
      height the board needs on a 360x640 phone. Hide THIS frame's, never the
      rule for every game. */
   if (M.ctx.turn) M.ctx.turn.style.display = 'none';
-  M.ctx.badge.textContent = M.net ? T('Online', 'Onlajn') : ('#' + M.st.caseId);
+  M.ctx.badge.textContent = (M.net && !M.net.story) ? T('Online', 'Onlajn') : ('#' + M.st.caseId);
   buildBoard();
   M.ctx.btn('ms-nb').onclick = () => openNotebook();
   M.ctx.btn('ms-rules').onclick = () => openRules();

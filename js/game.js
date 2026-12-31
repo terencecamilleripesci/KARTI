@@ -1781,6 +1781,12 @@ function settingsSheet(){
          live socket, exactly as it always was. NOTIFICATIONS is Web Push —
          the locked phone — and its row is honest about all four states it
          can be in (see pushState() above). */
+      (window.KARTI_BANTER
+        ? '<button class="setrow" id="st-banter" role="switch" aria-checked="' + KARTI_BANTER.enabled() + '">' +
+            '<span class="sl"><b>' + (PREFS.lang === 'mt' ? 'Il-magna titkellem' : 'Bots talk back') + '</b><small>' +
+              (PREFS.lang === 'mt' ? 'Jgħaddu ż-żmien bik waqt il-logħba.' : 'They tease you while you play. Only against the machine.') +
+            '</small></span><span class="sw' + (KARTI_BANTER.enabled() ? ' on' : '') + '"><i></i></span></button>'
+        : '') +
       '<button class="setrow" id="st-notify" role="switch" aria-checked="' +
           (notifyOn() ? 'true' : 'false') + '">' +
         '<span class="sl"><b>Invites</b><small>Let other players invite you to a ' +
@@ -1817,6 +1823,13 @@ function settingsSheet(){
 
   try { window.KARTI_TUTOR && KARTI_TUTOR.bindSettings && KARTI_TUTOR.bindSettings(); } catch(e){}
   $('#st-back').onclick = profileSheet;
+  { const n = $('#st-banter');
+    if (n) n.onclick = () => {
+      const v = !KARTI_BANTER.enabled();
+      KARTI_BANTER.setOn(v);
+      n.setAttribute('aria-checked', v ? 'true' : 'false');
+      n.querySelector('.sw').classList.toggle('on', v);
+    }; }
   { const n = $('#st-notify');
     if (n) n.onclick = () => {
       const v = !notifyOn();

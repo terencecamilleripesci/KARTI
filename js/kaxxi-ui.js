@@ -353,7 +353,7 @@ function openBoard(onBack){
     ]
   });
   if (M.ctx.stopFit) M.ctx.stopFit();
-  M.ctx.badge.textContent = M.net ? T('Online', 'Onlajn')
+  M.ctx.badge.textContent = (M.net && !M.net.story) ? T('Online', 'Onlajn')
     : anyAI() ? levelName(firstAILvl())
     : T('Pass & play', 'Għaddi u lgħab');
   buildBoard();
@@ -1030,6 +1030,7 @@ function maybeThink(){
     const st2 = M.st;
     if (E.over(st2) || ownerOf(E.turn(st2)) !== 'ai'){ drawStatic(); return; }
     const s2 = E.turn(st2);
+    window.KARTI_BANTER && KARTI_BANTER.moved('kaxxi');   /* the bot talks */
     const mv = E.think(st2, s2, seatLvl(s2));
     if (!mv){ drawStatic(); return; }
     commitEdge(s2, { dir:mv.dir, r:mv.r, c:mv.c }, 'local');

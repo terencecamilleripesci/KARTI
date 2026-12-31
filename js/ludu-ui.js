@@ -717,7 +717,7 @@ function geom(lay, T){
   const tok = Math.max(1, T | 0 || 4);
   const key = P + '|' + lay.H + '|' + tok;
   if (GEOM[key]) return GEOM[key];
-  const out = (P === 4) ? geomGrid(lay) : geomStar(lay, tok);
+  const out = (P === 4 || P === 2) ? geomGrid(lay) : geomStar(lay, tok);
   GEOM[key] = out;
   return out;
 }
@@ -756,18 +756,29 @@ const ARM_DIR = [
   { ux: 1, uy: 0 },
   { ux: 0, uy: 1 }
 ];
+/* TWO PLAYERS SIT ON THE REAL BOARD TOO, in opposite corners, the way it is
+   played at a kitchen table. The engine's two-seat ring is 54 squares and the
+   cross has 52, so the ring takes two opposite INSIDE corners — (6,8) and
+   (8,6) — as well. Seat 1's start then lands exactly half a turn from seat
+   0's, so neither chair has the shorter road. DRAWING ONLY: not one rule,
+   save or online message knows about this. */
+const RING_PATH_2 = RING_PATH.slice(0, 18).concat([[6,8]], RING_PATH.slice(18, 44),
+                                                  [[8,6]], RING_PATH.slice(44));
+/* which corner of the cross each seat sits at */
+const GRID_SLOTS = { 2: [0, 2], 4: [0, 1, 2, 3] };
 function geomGrid(lay){
-  const R = lay.R, H = lay.H;
+  const R = lay.R, H = lay.H, P = lay.P;
+  const SLOT = GRID_SLOTS[P], PATH = P === 2 ? RING_PATH_2 : RING_PATH;
   const pad = 3;                                   /* px inset inside viewBox   */
   const gap = (VB - pad * 2) / GRID_N;             /* one grid cell, px         */
   const cell = gap * 0.46;                         /* drawn half-size of a cell */
   const at = (r, c) => ({ x: pad + (c + 0.5) * gap, y: pad + (r + 0.5) * gap, th: 0 });
 
   const ring = new Array(R);
-  for (let i = 0; i < R; i++) ring[i] = at(RING_PATH[i][0], RING_PATH[i][1]);
+  for (let i = 0; i < R; i++) ring[i] = at(PATH[i][0], PATH[i][1]);
 
   const col = [], home = [];
-  for (let k = 0; k < 4; k++){
+  for (const k of SLOT){
     col.push(HOME_LANES[k].map(([r, c]) => at(r, c)));
     /* the seat's spot in the 3×3 centre — nudged toward its own arm */
     const d = ARM_DIR[k];
@@ -776,7 +787,7 @@ function geomGrid(lay){
 
   /* yards: 6×6 corner blocks, 2×2 parked slots inside the white inner box */
   const yard = [];
-  for (let k = 0; k < 4; k++){
+  for (const k of SLOT){
     const [r0, c0] = YARD_BLOCK[k];
     const cx = pad + (c0 + 3) * gap, cy = pad + (r0 + 3) * gap;
     const s = gap * 1.35;                           /* slot offset from centre  */
@@ -788,9 +799,9 @@ function geomGrid(lay){
   }
 
   /* arm unit vectors (kept for the arrow direction on the start cells) */
-  const arm = ARM_DIR.map(d => ({ ux: d.ux, uy: d.uy, vx: -d.uy, vy: d.ux, theta: 0 }));
+  const arm = SLOT.map(k => ARM_DIR[k]).map(d => ({ ux: d.ux, uy: d.uy, vx: -d.uy, vy: d.ux, theta: 0 }));
 
-  return { P: 4, L: lay.L, H, R, grid: true, gap, cell, tok: cell * 0.82,
+  return { P, L: lay.L, H, R, grid: true, SLOT, gap, cell, tok: cell * 0.82,
            ring, col, home, yard, arm, finishR: gap * 1.5,
            center: { x: C, y: C, half: gap * 1.5 } };
 }
@@ -961,7 +972,7 @@ function openBoard(onBack){
   });
   if (M.ctx.stopFit) M.ctx.stopFit();     /* we size our own square board */
   M.ctx.badge.textContent = M.st.n + ' · ' +
-    (M.net ? T('Online', 'Onlajn') : levelName(pickLvl()));
+    ((M.net && !M.net.story) ? T('Online', 'Onlajn') : levelName(pickLvl()));
   buildBoard();
   M.ctx.btn('lu-rules').onclick = () => setRules(!rulesOpen);
   const nb = M.ctx.btn('lu-new');
@@ -1176,6 +1187,29 @@ function boardBodyGrid(st, lay, g, hs){
   s += '<rect x="' + vBand.x.toFixed(2) + '" y="' + (vBand.y + 2).toFixed(2) + '" width="' +
     (gap * 3).toFixed(2) + '" height="' + (gap * 15 - 4).toFixed(2) + '" ' + band() + '/>';
 
+  /* the corners and lanes nobody is sitting at: quiet, never a player colour */
+  if (g.P === 2){
+    [1, 3].forEach(k => {
+      const [r0, c0] = YARD_BLOCK[k], bx = 3 + c0 * gap, by = 3 + r0 * gap, bw = gap * 6;
+      const mx = bx + bw / 2, my = by + bw / 2, a = gap * 1.75, b = gap * 0.62, n = gap * 1.2;
+      s += '<rect x="' + bx.toFixed(2) + '" y="' + by.toFixed(2) + '" width="' + bw.toFixed(2) +
+        '" height="' + bw.toFixed(2) + '" rx="7" ry="7" fill="#35265E" stroke="#1B1233" stroke-width="0.9"/>' +
+        '<rect x="' + (bx + 1.4).toFixed(2) + '" y="' + (by + 1.4).toFixed(2) + '" width="' +
+        (bw - 2.8).toFixed(2) + '" height="' + (bw - 2.8).toFixed(2) +
+        '" rx="6" ry="6" fill="none" stroke="rgba(255,197,66,.38)" stroke-width="0.7"/>';
+      /* the eight-pointed cross, one arm turned four times */
+      for (let q = 0; q < 4; q++){
+        s += '<path transform="translate(' + mx.toFixed(2) + ' ' + my.toFixed(2) + ') rotate(' + (q * 90) +
+          ')" d="M0 0L' + b.toFixed(2) + ' ' + (-a).toFixed(2) + 'L0 ' + (-n).toFixed(2) + 'L' +
+          (-b).toFixed(2) + ' ' + (-a).toFixed(2) + 'Z" fill="#FFC542" fill-opacity="0.5"/>';
+      }
+      HOME_LANES[k].forEach(([r, c]) => {
+        s += gridCell(3 + (c + 0.5) * gap, 3 + (r + 0.5) * gap, hs, cr * 0.14) +
+          ' fill="#CFC4A8" stroke="rgba(0,0,0,.14)" stroke-width="0.4"/>';
+      });
+    });
+  }
+
   /* the four 6×6 corner YARDS: bevelled colour block, cream inner court,
      recessed wells ringed in the seat colour */
   g.yard.forEach((y, k) => {
@@ -1229,8 +1263,8 @@ function boardBodyGrid(st, lay, g, hs){
      seat3 col7 rows9-13 → BOTTOM. */
   const edgeOfSeat = { 0: [corners[3], corners[0]], 1: [corners[0], corners[1]],
                        2: [corners[1], corners[2]], 3: [corners[2], corners[3]] };
-  for (let k = 0; k < 4; k++){
-    const [a, b] = edgeOfSeat[k];
+  for (let k = 0; k < g.P; k++){
+    const [a, b] = edgeOfSeat[g.SLOT[k]];
     s += '<path d="M' + cx.toFixed(2) + ' ' + cy.toFixed(2) + 'L' + a.x.toFixed(2) + ' ' +
       a.y.toFixed(2) + 'L' + b.x.toFixed(2) + ' ' + b.y.toFixed(2) + 'Z" fill="url(#lu-sg' +
       k + ')" stroke="rgba(255,255,255,.4)" stroke-width="0.5" stroke-linejoin="round"/>';
@@ -1327,7 +1361,14 @@ function ringCellSVG(st, g, rc, p, hs, swc){
     s += '<path class="lu-cellc" d="' + sqCell(p.x, p.y, hs, p.th) +
       '" fill="url(#lu-sg' + rc.entryOf + ')" stroke="' + esc(shade(hx, -0.45)) +
       '" stroke-width="' + swc.toFixed(2) + '"/>';
-    s += entryArrow(p, g.arm[rc.entryOf], hs);
+    /* on the cross the arrow follows the real next square; the arm vector
+       pointed the first step backwards, off the board */
+    let a = g.arm[rc.entryOf];
+    if (g.grid){
+      const n = g.ring[(rc.i + 1) % g.R], dx = n.x - p.x, dy = n.y - p.y, d = Math.hypot(dx, dy) || 1;
+      a = { ux: dx / d, uy: dy / d, vx: -dy / d, vy: dx / d };
+    }
+    s += entryArrow(p, a, hs);
   } else if (rc.safe){
     s += '<path class="lu-cellw safe" d="' + sqCell(p.x, p.y, hs, p.th) +
       '" fill="url(#lu-goldc)" stroke="rgba(122,92,28,.55)" stroke-width="' +
@@ -1848,6 +1889,14 @@ function runTheatre(){
 
   /* CAPTURE — land on the victim, laugh, squash, fling them home */
   const drama = () => {
+    /* js/banter.js: only when the machine did it to YOU, or you to the machine */
+    try {
+      const own = s => M && M.st.seats[s] && M.st.seats[s].own;
+      if (window.KARTI_BANTER){        /* banter.js itself is silent online */
+        if (own(seat) === 'ai' && vics.some(v => own(v.seat) !== 'ai')) KARTI_BANTER.hit(false, 'ludu');
+        else if (own(seat) !== 'ai' && vics.some(v => own(v.seat) === 'ai')) KARTI_BANTER.hit(true, 'ludu');
+      }
+    } catch (e){}
     if (mine) buzz('thud');            /* HIS capture, in his hand */
     cue('piece.capture', { gain: mine ? 0.95 : 0.8 }, true);
     cueIn(140, () => cue('duel.hit', { gain: 0.8 }));
@@ -2044,6 +2093,7 @@ function maybeThink(){
     const st2 = M.st;
     if (E.over(st2) || ownerOf(E.turn(st2)) !== 'ai') { render(); return; }
     const s2 = E.turn(st2);
+    window.KARTI_BANTER && KARTI_BANTER.moved('ludu');   /* the bot talks */
     const pend = E.pending(st2);
     if (pend.phase === 'roll'){
       const mv = E.think(st2, s2, st2.seats[s2].lvl);

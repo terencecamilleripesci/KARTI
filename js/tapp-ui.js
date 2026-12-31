@@ -397,7 +397,7 @@ function openBoard(onBack){
      the plumbing and meaningless to the player. Same fix as sqaq, kelma and
      il-forka carry. */
   M.ctx.badge.textContent = ai >= 0 ? levelName(seatLvl(ai))
-    : M.net ? T('Online', 'Onlajn')
+    : (M.net && !M.net.story) ? T('Online', 'Onlajn')
     : T('Pass & play', 'Għaddi u lgħab');
   buildBoard();
   M.ctx.btn('tp-rules').onclick = () => setRules(!rulesOpen);
@@ -1059,6 +1059,7 @@ function maybeThink(){
     const st2 = M.st;
     if (E.over(st2) || ownerOf(E.turn(st2)) !== 'ai'){ draw(); return; }
     const s2 = E.turn(st2);
+    window.KARTI_BANTER && KARTI_BANTER.moved('tapp');   /* the bot talks */
     const mv = E.think(st2, s2, seatLvl(s2));
     if (!mv){ draw(); return; }
     commitFlick(s2, mv, 'local');

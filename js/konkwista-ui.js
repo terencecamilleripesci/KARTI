@@ -3132,6 +3132,7 @@ function runAiStep(){
   if (E.over(st)){ paintAll(); finish(); return; }
   const seat = E.turn(st);
   if (isLocal(seat) || ownerOf(seat) === 'net'){ paintAll(); return; }
+  window.KARTI_BANTER && KARTI_BANTER.moved('konkwista');   /* the bot talks */
   const mv = E.think(st, seat, seatLvl(seat));
   if (!mv){ paintAll(); return; }
   if (mv.t === 'attack'){

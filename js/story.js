@@ -864,7 +864,7 @@ function launch(gameId, nSeats, level, bossName){
                  kind:'cpu', level:level, own:'ai', link:'cpu', ready:true });
   /* every method a no-op: the game may call any of these and none of them has
      anywhere to go offline. onLeave is the exception — it is the door back. */
-  const net = { send(){}, move(){}, bail(){}, whisper(){}, redeal: () => false,
+  const net = { story:true, send(){}, move(){}, bail(){}, whisper(){}, redeal: () => false,
                 note(){}, onLeave: () => quitLevel(), seat:0, seats:nSeats, host:0 };
   const seed = (Math.random() * 0xffffffff) >>> 0;
   /* THE OTHER WAY OUT. net.onLeave above is the door a game knows about, but
@@ -1027,6 +1027,9 @@ function nextGame(){
        score to keep. Raised AFTER the game is up, because launchOffline()
        calls KARTI_PARTY.show() and a screen change must not outrank it. */
     if (RUN.boss_fight) bar.up(b, RUN.wins, RUN.losses);
+    /* and they TALK: js/banter.js. At match point they open with nerves or gloating. */
+    try { window.KARTI_BANTER && KARTI_BANTER.begin(gameId, { boss:b,
+      mood: !RUN.boss_fight || RUN.wins === RUN.losses ? 'hello' : RUN.wins > RUN.losses ? 'near_lose' : 'near_win' }); } catch (e){}
     return;
   }
   /* a game that will not start must not eat the level silently */
@@ -1097,6 +1100,7 @@ function disarm(){
    standDown() also runs the finished game's own leave() teardown, so the next
    game is not built on top of a board that is still alive. */
 function clearGameScreens(){
+  try { window.KARTI_BANTER && KARTI_BANTER.end(); } catch (e){}
   try { if (window.KARTI_REBBIEH && KARTI_REBBIEH.hide) KARTI_REBBIEH.hide(); } catch (e){}
   try { if (window.KARTI_PARTY && KARTI_PARTY.standDown) KARTI_PARTY.standDown(); } catch (e){}
 }

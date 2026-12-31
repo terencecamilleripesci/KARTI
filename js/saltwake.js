@@ -95,15 +95,15 @@
           '<svg class="ico" viewBox="0 0 24 24"><use href="#i-bolt"></use></svg>' +
         '</span>' +
         '<span class="pk-tx"><span class="pk-t">' +
-          esc(T('Saltwake', 'Saltwake')) +
+          esc(T('Story', 'L-istorja')) +
           ' <small style="opacity:.7;font-weight:700">PROTOTYPE</small></span>' +
         '<span class="sub">' +
-          esc(T('The Quiet Beacon — catch and train creatures',
+          esc(T('Saltwake — catch and train creatures',
                 'Saltwake — aqbad u ħarreġ kreaturi')) + '</span></span>' +
         '<svg class="pk-go" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
           '<path d="M9 18l6-6-6-6"/></svg>';
       b.addEventListener('click', open);
-      menu.appendChild(b);
+      menu.insertBefore(b, menu.firstChild);   /* the story goes first */
     } catch (e) {}
   }
 
