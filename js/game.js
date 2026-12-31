@@ -116,8 +116,11 @@ function flash(msg, color){
   const f = $('#flash'); f.textContent = msg; f.style.color = color || 'var(--gold)';
   f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
 }
-function openModal(html){ $('#mbox').innerHTML = html; $('#modal').classList.add('on'); }
-function closeModal(){ $('#modal').classList.remove('on'); }
+/* `hold` = this card is a decision, not a note: a stray tap on the backdrop or
+   the Escape key must not close it (Story Mode's between-rounds card). */
+let modalHold = false;
+function openModal(html, o){ modalHold = !!(o && o.hold); $('#mbox').innerHTML = html; $('#modal').classList.add('on'); }
+function closeModal(){ modalHold = false; $('#modal').classList.remove('on'); }
 function openSheet(html){
   $('#sheet').innerHTML = html; $('#sheet').classList.add('on'); $('#scrim').classList.add('on');
 }
@@ -8332,7 +8335,7 @@ function resultRebbieh(won, why, pay, payChips){
    ═══════════════════════════════════════════════════════════════════ */
 function wireStatic(){
   $('#scrim').addEventListener('click', () => { closeSheet(); if (UI.mode !== 'idle') cancelUI(); });
-  $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+  $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !modalHold) closeModal(); });
   /* No #btn-duel any more — Story Mode and Multiplayer are the only ways into a
      duel. startDuel() itself stays: story.js, mp.js and the debug surface call it. */
   $('#btn-packs').onclick = () => go('pack');
@@ -8351,7 +8354,7 @@ function wireStatic(){
   $('#coll-back').onclick = () => go('home');
   $('#deck-back').onclick = deckBack;
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape'){ closeSheet(); closeModal(); if (UI.mode !== 'idle') cancelUI(); }
+    if (e.key === 'Escape'){ closeSheet(); if (!modalHold) closeModal(); if (UI.mode !== 'idle') cancelUI(); }
   });
 }
 /* The 245 generated images land later at art/<card-id>.jpg and art/ui/<name>.

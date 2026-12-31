@@ -952,6 +952,24 @@ function launchOffline(gameId, nSeats, band, bossName){
   return true;
 }
 
+/* ── THE THIRD DOOR: chess and dama ────────────────────────────────
+   Their online[id].start() takes {colour, me, foe} — two PEOPLE, no engine.
+   launch() handed it a seat list, so it "worked": a board was built behind the
+   map, never shown, with a machine that could never move. That was the final
+   boss, unreachable since the road was widened. They publish `solo` instead.
+   Must be tried FIRST, because launch() cannot tell that it failed. */
+function launchSolo(gameId, level, bossName){
+  const P = window.KARTI_PARTY, t = tileOf(gameId);
+  if (!t || typeof t.solo !== 'function') return false;
+  const unwrap = wrapHubAsQuit();
+  try {
+    P.show();
+    t.solo({ level:level, foe:String(bossName || 'MACHINE').slice(0, 14) });
+  } catch (e){ unwrap(); return false; }
+  HUB_OUT = unwrap;
+  return true;
+}
+
 /* hub() IS A WAY OUT OF A STORY GAME, on both doors. While a story game is
    on the screen it must mean "I am giving up this level", not "back to the
    shelf" — otherwise the run is abandoned still ARMED and the next ordinary
@@ -1004,7 +1022,7 @@ function nextGame(){
   arm(gameId);
   /* the online door first, exactly as before; the offline door only for
      games that have no online controller at all */
-  if (launch(gameId, nSeats, lvl, b.n) || launchOffline(gameId, nSeats, b.band, b.n)){
+  if (launchSolo(gameId, lvl, b.n) || launch(gameId, nSeats, lvl, b.n) || launchOffline(gameId, nSeats, b.band, b.n)){
     /* THE SCORE STAYS ON SCREEN. Only for a boss — a one-game stop has no
        score to keep. Raised AFTER the game is up, because launchOffline()
        calls KARTI_PARTY.show() and a screen change must not outrank it. */
@@ -1083,6 +1101,12 @@ function clearGameScreens(){
   try { if (window.KARTI_PARTY && KARTI_PARTY.standDown) KARTI_PARTY.standDown(); } catch (e){}
 }
 
+/* THE ROAD GOES BACK UNDER THE CARD. clearGameScreens() stands the party screen
+   down and nothing took its place, so every card after a Story game was open
+   over an app with NO screen on. One tap on the backdrop closed it and left
+   the player looking at nothing at all. go() closes modals: call this first. */
+function roadBehind(){ render(); K.go('story'); }
+
 /* one game decided. A draw counts for the house — it terminates, and a level
    that could be drawn forever is not a level. */
 function settle(result){
@@ -1133,6 +1157,7 @@ function interlude(won){
   const w = RUN.wins, l = RUN.losses;
   const decider = (w === 1 && l === 1);
   const taunt = b.taunts[Math.min(b.taunts.length - 1, RUN.step - 1)] || b.taunts[0];
+  roadBehind();
   K.openModal(
     '<div class="bosstop' + (b.final ? ' final' : '') + (decider ? ' dec' : '') + '">' +
       '<span class="bt-kick">' + CROWN + esc(bossKicker(b)) + '</span>' +
@@ -1153,7 +1178,7 @@ function interlude(won){
     '<div style="display:grid;gap:9px;margin-top:12px">' +
       '<button class="btn hot" id="il-go">' + K.ilb('play', decider ? 'THE DECIDER' : 'Play it') + '</button>' +
       '<button class="btn ghost" id="il-quit">Walk away</button>' +
-    '</div>');
+    '</div>', { hold:true });
   paintStrike(won);
   $('#il-go').onclick = () => { K.closeModal(); nextGame(); };
   $('#il-quit').onclick = () => { K.closeModal(); quitLevel(); };
@@ -1205,6 +1230,7 @@ function finishLevel(){
     }, 420);
   }
 
+  roadBehind();
   K.openModal(
     (bossFight
       ? '<div class="bosstop' + (b.final ? ' final' : '') + '">' +

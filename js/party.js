@@ -993,10 +993,14 @@ function fit(ctx){
        height before dividing — otherwise the board pushes them off the
        bottom of a short phone */
     const rails = ctx.railTop.offsetHeight + ctx.railBot.offsetHeight;
-    const s = Math.max(8 * 24, Math.floor(Math.min(w, h - rails) / 8) * 8);
-    ctx.board.style.width = s + 'px';
-    ctx.board.style.height = s + 'px';
-    ctx.board.style.setProperty('--sq', (s / 8) + 'px');
+    /* THE FRAME IS PART OF THE BOARD. Everything here is border-box, so eight
+       squares of width/8 were drawn inside width MINUS the border and the last
+       row and column lost 4-6px under overflow:hidden — every piece on the
+       home row had its base cut off. Size the squares first, add the frame. */
+    const rim = 2 * (ctx.board.clientLeft || 0);
+    const sq = Math.max(24, Math.floor((Math.min(w, h - rails) - rim) / 8));
+    ctx.board.style.width = ctx.board.style.height = (sq * 8 + rim) + 'px';
+    ctx.board.style.setProperty('--sq', sq + 'px');
   };
   doIt();
   requestAnimationFrame(doIt);

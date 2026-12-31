@@ -980,7 +980,7 @@ const SAVE_KEY = 'karti_chess_v1';
 const UI_KEY = 'karti_chess_ui_v1';
 let saveMoaned = false;
 function saveGame(){
-  if (!G || G.dead || G.over || online()) return;
+  if (!G || G.dead || G.over || G.story || online()) return;
   if (!G.wlog || !G.wlog.length){ clearSave(); return; }
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(
@@ -1030,12 +1030,14 @@ function newGame(opts){
   if (G){ G.dead = true; clearTimeout(G.endTimer); }
   /* starting a FRESH offline board is choosing it over the saved one —
      the resume door was right there. A replay rebuild keeps its save. */
-  if (opts.mode !== 'online' && !opts.replay) clearSave();
+  if (opts.mode !== 'online' && !opts.replay && !opts.story) clearSave();
   G = {
     gen: ++GEN,
     wlog: [],                         /* the committed moves, on the wire shape */
     mode: opts.mode,                  /* 'pnp' | 'ai' | 'online' */
     level: +opts.level || 2,
+    story: !!opts.story,      /* a Story Mode board: never saved, never
+                                 overwrites the board you left on the shelf */
     human: opts.side === 'b' ? 'b' : 'w',   /* your colour vs the phone OR online */
     /* online only: the pipe back to js/mp.js, and the two names */
     net: opts.net || null,
@@ -1074,7 +1076,7 @@ function paint(){
           { id:'ch-leave',  label:'Leave',    icon:'back' } ]
       : [ { id:'ch-undo',   label:'Undo',   icon:'refresh' },
           { id:'ch-resign', label:'Resign', icon:'flag' },
-          { id:'ch-new',    label:'New',    icon:'play' } ]
+          { id:'ch-new',    label:'New',    icon:'play' } ].slice(0, G.story ? 2 : 3)
   });
   G.ctx = ctx;
   /* every chess-only rule in this file's stylesheet hangs off this class, so
@@ -1221,7 +1223,7 @@ function whoName(black){
   const c = black ? 'b' : 'w';
   if (G.mode === 'pnp') return black ? 'Black' : 'White';
   if (online()) return c === G.human ? (G.me || 'You') : (G.foe || 'Them');
-  return c === G.human ? 'You' : 'The phone · ' + lvlOf(G.level).badge;
+  return c === G.human ? 'You' : G.story ? G.foe : 'The phone · ' + lvlOf(G.level).badge;
 }
 
 function plates(){
@@ -1275,7 +1277,7 @@ function whoLabel(black){
   if (G.mode === 'pnp') return black ? 'Black to move' : 'White to move';
   const mine = (black ? 'b' : 'w') === G.human;
   if (online()) return mine ? 'Your move' : G.foe + ' to move';
-  return mine ? 'Your move' : 'The phone is thinking';
+  return mine ? 'Your move' : (G.story ? G.foe : 'The phone') + ' is thinking';
 }
 
 /* ── the turn strip ────────────────────────────────────────────────
@@ -1689,7 +1691,7 @@ function askTakeback(){
    module, a ledger, a leaderboard) has exactly one line to hook. */
 function finish(s){
   G.over = s;
-  clearSave();                    /* a finished game must never resurrect */
+  if (!G.story) clearSave();      /* a finished game must never resurrect */
   G.sel = -1; G.marks = []; G.thinking = false;
   if (G.tb) G.tb.cancel(true);          /* no takeback survives the full stop */
 
@@ -1719,7 +1721,7 @@ function finish(s){
       if (played) setTimeout(() => { if (same(g) && G.over === s) S.boardEnd(o); }, 340);
       else S.boardEnd(o); } }
 
-  const them = online() ? G.foe : 'The phone';
+  const them = (online() || G.story) ? G.foe : 'The phone';
   const wname = G.mode === 'pnp' ? 'White' : (G.human === 'w' ? 'You' : them);
   const bname = G.mode === 'pnp' ? 'Black' : (G.human === 'b' ? 'You' : them);
   const winner = s.win ? (s.win === 'w' ? wname : bname) : null;
@@ -1815,7 +1817,7 @@ function showRebbieh(s, head, pay){
   if (!G || !G.ctx) return;
   const R2 = window.KARTI_REBBIEH;
   if (!R2 || !R2.show) return;
-  const them = online() ? G.foe : 'The phone';
+  const them = (online() || G.story) ? G.foe : 'The phone';
   const wname = G.mode === 'pnp' ? 'White' : (G.human === 'w' ? 'You' : them);
   const bname = G.mode === 'pnp' ? 'Black' : (G.human === 'b' ? 'You' : them);
   const moves = Math.ceil(G.hist.length / 2);
@@ -1835,7 +1837,7 @@ function showRebbieh(s, head, pay){
     .map((p, i) => ({
       name: p.name, place: i + 1,
       you: G.mode !== 'pnp' && p.name === 'You',
-      bot: G.mode === 'ai' && p.name === 'The phone',
+      bot: G.mode === 'ai' && p.name === them,
       score: i === 0 ? '1' : '0',
       border: p.border
     }));
@@ -2268,7 +2270,10 @@ P.register({
   id:'chess', order:10, kind:'board', name:'CHESS', mt:'Iċ-ċess', sprite:'pt-p-k', status:'live',
   tag:'Sixteen each, one king, and no luck to blame. Somebody online, the machine, ' +
       'or the two of you passing one phone.',
-  open: menu
+  open: menu,
+  /* THE MACHINE, FROM OUTSIDE. online.start() is two people and no engine, so
+     Story Mode must come through here. `level` is the game's own 1..3. */
+  solo: o => newGame({ mode:'ai', level:o.level, side:o.side || 'w', foe:o.foe, story:true })
 });
 
 P.engines = P.engines || {};

@@ -351,7 +351,7 @@ const SAVE_KEY = 'karti_dama_v1';
 let saveMoaned = false;
 let REPLAYING = false;    /* a rebuild makes no noise and kicks no AI */
 function saveGame(){
-  if (!G || G.dead || G.over || online()) return;
+  if (!G || G.dead || G.over || G.story || online()) return;
   if (!G.wlog || !G.wlog.length){ clearSave(); return; }
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(
@@ -400,9 +400,11 @@ function restoreSaved(){
 }
 
 function newGame(opts){
-  if (opts.mode !== 'online' && !opts.replay) clearSave();
+  if (opts.mode !== 'online' && !opts.replay && !opts.story) clearSave();
   G = {
     mode: opts.mode, level: +opts.level || 2,   /* 'pnp' | 'ai' | 'online' */
+    story: !!opts.story,      /* a Story Mode board: never saved, never
+                                 overwrites the board you left on the shelf */
     human: opts.side === 'b' ? 'b' : 'w',
     net: opts.net || null,
     me: opts.me || 'YOU', foe: opts.foe || 'THEM',
@@ -432,7 +434,7 @@ function paint(){
           { id:'dm-leave',  label:'Leave',    icon:'back' } ]
       : [ { id:'dm-undo',   label:'Undo',   icon:'refresh' },
           { id:'dm-resign', label:'Resign', icon:'flag' },
-          { id:'dm-new',    label:'New',    icon:'play' } ]
+          { id:'dm-new',    label:'New',    icon:'play' } ].slice(0, G.story ? 2 : 3)
   });
   G.ctx = ctx;
   ctx.root.classList.add('dm');          /* scope hook for the kit shelf (cosmetic only) */
@@ -539,7 +541,7 @@ function whoLabel(black){
   if (G.mode === 'pnp') return black ? 'Black to move' : 'White to move';
   const mine = (black ? 'b' : 'w') === G.human;
   if (online()) return mine ? 'Your move' : G.foe + ' to move';
-  return mine ? 'Your move' : 'The phone is thinking';
+  return mine ? 'Your move' : (G.story ? G.foe : 'The phone') + ' is thinking';
 }
 
 function strip(){
@@ -796,7 +798,7 @@ function askTakeback(){
    or drawn. Every ending comes through here, so there is exactly one line to
    hook for anything that wants to record a finished game. */
 function finish(s){
-  clearSave();                    /* a finished game must never resurrect */
+  if (!G.story) clearSave();      /* a finished game must never resurrect */
   { const S = SFX();
     if (S){ const meB = (G.mode === 'pnp') ? null : (G.human === 'b');
       S.boardEnd({ draw: !s.win,
@@ -806,7 +808,7 @@ function finish(s){
   if (G.tb) G.tb.cancel(true);
   render();
 
-  const them = online() ? G.foe : 'The phone';
+  const them = (online() || G.story) ? G.foe : 'The phone';
   const wname = G.mode === 'pnp' ? 'White' : (G.human === 'w' ? 'You' : them);
   const bname = G.mode === 'pnp' ? 'Black' : (G.human === 'b' ? 'You' : them);
   const winner = s.win ? (s.win === 'w' ? wname : bname) : null;
@@ -911,7 +913,7 @@ function showRebbieh(s, pay){
   if (!G || !G.ctx) return;
   const R2 = window.KARTI_REBBIEH;
   if (!R2 || !R2.show) return;
-  const them = online() ? G.foe : 'The phone';
+  const them = (online() || G.story) ? G.foe : 'The phone';
   const wname = G.mode === 'pnp' ? 'White' : (G.human === 'w' ? 'You' : them);
   const bname = G.mode === 'pnp' ? 'Black' : (G.human === 'b' ? 'You' : them);
   const iWon = G.mode !== 'pnp' && s.win === G.human;
@@ -932,7 +934,7 @@ function showRebbieh(s, pay){
     .map((p, i) => ({
       name: p.name, place: i + 1,
       you: G.mode !== 'pnp' && p.name === 'You',
-      bot: G.mode === 'ai' && p.name === 'The phone',
+      bot: G.mode === 'ai' && p.name === them,
       score: p.left + ' ' + RT('left', 'baqa’'),
       border: p.border
     }));
@@ -1425,7 +1427,10 @@ P.register({
   id:'dama', order:20, kind:'board', name:'DAMA', mt:'Id-dama', sprite:'pt-crown', status:'live',
   tag:'Draughts, done properly: if there is a take on the board you take it, and ' +
       'you finish the chain. No wriggling out.',
-  open: menu
+  open: menu,
+  /* THE MACHINE, FROM OUTSIDE. online.start() is two people and no engine, so
+     Story Mode must come through here. `level` is the game's own 1..3. */
+  solo: o => newGame({ mode:'ai', level:o.level, side:o.side || 'w', foe:o.foe, story:true })
 });
 
 P.engines = P.engines || {};

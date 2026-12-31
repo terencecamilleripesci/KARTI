@@ -882,3 +882,19 @@ The local bundle is stamped `wayrest-ba4d2037b3` for affected resources.
 Older assets are retained. No push, KARTI_BUILD/SW bump, live relay action
 or audio edit. Rebundle only after the source has been committed by the
 coordinator; bundle.py still archives HEAD rather than the working tree.
+
+## 31 December 2026 — Story Mode: a blank app behind every card (build 444)
+
+"Story mode is broken." Launching was fine for 31 of 33 games, which is why
+every launch test had passed. Two real faults, both invisible to a DOM assert:
+- `clearGameScreens()` stands the party screen down and NOTHING replaced it,
+  so the result and between-rounds cards opened over an app with no `.screen.on`.
+  One tap on the backdrop closed the card and left a blank app; in a boss fight
+  the score went with it. Fix: `roadBehind()` before both cards, and
+  `openModal(html, {hold:true})` for the between-rounds card.
+- NANNA (final boss) deals dama and chess, whose `online.start()` takes two
+  PEOPLE. Fed a seat list it built a board behind the map with no engine.
+  They now publish `solo()` and Story tries that door FIRST.
+A test of a story game must assert WHICH screen is on after the game ENDS.
+Also: `fit()` in party.js sized eight squares inside width minus the border, so
+the home row of chess and dama was cut by 4-6px.
